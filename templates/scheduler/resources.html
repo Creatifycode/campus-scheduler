@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load scheduler_extras %}
+
+{% block title %}Resources - CampusScheduler{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="page-eyebrow">Campus spaces</p>
+        <h1>Campus Resources</h1>
+        <p>Filter available rooms and equipment, then request a booking.</p>
+    </div>
+    <div class="heading-actions">
+        <a href="{% url 'create_booking' %}" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="margin-right:2px"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            New Booking
+        </a>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="filter-grid">
+        <div class="form-field">
+            <label for="id_type">Resource type</label>
+            <select id="id_type" name="type">
+                <option value="">All types</option>
+                {% for value, label in resource_types %}
+                    <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="id_min_capacity">Minimum capacity</label>
+            <input type="number" id="id_min_capacity" name="min_capacity" min="1" value="{{ min_capacity }}" placeholder="Any">
+        </div>
+        <div class="form-field">
+            <label for="id_date">Check date</label>
+            <input type="date" id="id_date" name="date" value="{{ selected_date }}">
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Apply Filters</button>
+            <a href="{% url 'resources' %}" class="btn btn-secondary">Clear</a>
+        </div>
+    </div>
+</form>
+
+{% if resources %}
+    <div class="resource-grid">
+        {% for resource in resources %}
+            <article class="resource-card">
+                <div class="resource-card-top">
+                    <div class="resource-icon" aria-hidden="true">
+                        {% if resource.resource_type == 'LAB' %}
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M9 3h6M10 3v5.4a2 2 0 0 1-.4 1.2L6 14.7A3 3 0 0 0 8.4 19.5h7.2a3 3 0 0 0 2.4-4.8l-3.6-5.1a2 2 0 0 1-.4-1.2V3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8.5 14h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                        {% elif resource.resource_type == 'AUDITORIUM' %}
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 9h3v8H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7"/><path d="M7 9l7-4v14l-7-4V9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M17 9a3 3 0 0 1 0 6M19.5 7a6 6 0 0 1 0 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                        {% elif resource.resource_type == 'EQUIPMENT' %}
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M7 7h10v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="1.7"/><path d="M9 16v2m6-2v2M8 7l1.2-2.5h5.6L16 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                        {% else %}
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 10.5 12 3l9 7.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 9.8V21h13V9.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 21v-5h4v5" stroke="currentColor" stroke-width="1.7"/></svg>
+                        {% endif %}
+                    </div>
+                    <div class="resource-meta">
+                        <span class="type-pill">{{ resource.get_resource_type_display }}</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h3>{{ resource.name }}</h3>
+                    <div class="resource-meta" style="margin-top:0.55rem;">
+                        {% if resource.capacity %}
+                            <span class="type-pill">Capacity {{ resource.capacity }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <p class="resource-description">
+                    {{ resource.description|default:"No description provided." }}
+                </p>
+
+                {% if selected_date and booked_by_resource|get_item:resource.pk %}
+                    <div class="booked-slots">
+                        <h4><span class="live-dot live-dot-busy" aria-hidden="true"></span>Booked on {{ selected_date }}</h4>
+                        <ul class="slot-list">
+                            {% for booking in booked_by_resource|get_item:resource.pk %}
+                                <li class="slot-item">
+                                    <span class="slot-time-label">{{ booking.start_time|date:"H:i" }} &ndash; {{ booking.end_time|date:"H:i" }}</span>
+                                    <span class="status-pill {{ booking.status|status_class }}">
+                                        {{ booking.get_status_display }}
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% elif selected_date %}
+                    <div class="booked-slots">
+                        <h4><span class="live-dot" aria-hidden="true"></span>Available on {{ selected_date }}</h4>
+                        <span class="help-text">No pending or approved bookings for this date.</span>
+                    </div>
+                {% endif %}
+
+                <a href="{% url 'create_booking' %}?resource={{ resource.pk }}" class="btn btn-primary btn-block">
+                    Book This Resource
+                </a>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card empty-state">
+        <div class="empty-state-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </div>
+        <strong>No resources found</strong>
+        <p>Try adjusting your filters to see more resources.</p>
+        <a href="{% url 'resources' %}" class="btn btn-secondary">Clear Filters</a>
+    </div>
+{% endif %}
+{% endblock %}

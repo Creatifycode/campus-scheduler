@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Login - CampusScheduler{% endblock %}
+
+{% block content %}
+<div class="auth-layout">
+    <div class="auth-panel">
+        <p class="auth-panel-kicker">Campus resource platform</p>
+        <h1>Book campus spaces with confidence.</h1>
+        <p class="auth-panel-lead">CampusScheduler makes it easy to find rooms, check availability, and manage booking requests in one clear, organized place.</p>
+        <div class="auth-features">
+            <div class="auth-feature">
+                <span class="auth-feature-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M7 3v3M17 3v3M4 9h16M6 7h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                </span>
+                <div>
+                    <strong>Real-time availability</strong>
+                    <span>See booked slots before you submit a request.</span>
+                </div>
+            </div>
+            <div class="auth-feature">
+                <span class="auth-feature-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 12.5 11 14.5 15.5 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3 19 6v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                </span>
+                <div>
+                    <strong>Simple approvals</strong>
+                    <span>Clear status tracking from request to confirmation.</span>
+                </div>
+            </div>
+            <div class="auth-feature">
+                <span class="auth-feature-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6 9.8V14c0 1.7 2.7 3 6 3s6-1.3 6-3V9.8" stroke="currentColor" stroke-width="1.7"/></svg>
+                </span>
+                <div>
+                    <strong>One place for resources</strong>
+                    <span>Rooms, labs, auditoriums, and equipment in a single view.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-card-wrap">
+        <div class="card auth-card">
+            <div class="auth-card-header">
+                <p class="page-eyebrow">Welcome back</p>
+                <h1>Sign in</h1>
+                <p class="card-subtitle">Access your bookings and campus resources.</p>
+            </div>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    {% for error in form.non_field_errors %}
+                        <div class="alert alert-error" style="margin-bottom:1rem;">{{ error }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                {% for field in form %}
+                    <div class="form-field{% if field.errors %} field-error{% endif %}">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.errors %}
+                            <ul class="error-list">
+                                {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                            </ul>
+                        {% else %}
+                            <span class="form-help">{{ field.help_text|default:'' }}</span>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+            </form>
+
+            <p class="auth-footer">
+                No account yet? <a href="{% url 'register' %}">Create one here</a>.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load scheduler_extras %}
+
+{% block title %}Manage Bookings - CampusScheduler{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="page-eyebrow">Administration</p>
+        <h1>Manage Bookings</h1>
+        <p>Review and update campus booking requests.</p>
+    </div>
+    <div class="heading-actions">
+        <a href="{% url 'manage_resources' %}" class="btn btn-secondary">Manage Resources</a>
+        <a href="{% url 'dashboard' %}" class="btn btn-primary">Admin Dashboard</a>
+    </div>
+</div>
+
+<div class="filter-tabs">
+    {% for choice in status_filters %}
+        <a href="{% url 'manage_bookings' %}?status={{ choice }}"
+           class="filter-tab {% if status_filter == choice %}active{% endif %}">
+            {{ choice|title }}
+        </a>
+    {% endfor %}
+</div>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>{{ status_filter|title }} Bookings</h2>
+            <p class="card-subtitle">Showing requests matching the selected status.</p>
+        </div>
+        <span class="type-pill">{{ bookings|length }} record(s)</span>
+    </div>
+
+    {% if bookings %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Resource</th>
+                        <th>User</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                        <tr>
+                            <td>{{ booking.title }}</td>
+                            <td>{{ booking.resource.name }}</td>
+                            <td>{{ booking.user.username }}</td>
+                            <td class="nowrap">{{ booking.start_time|date:"Y-m-d H:i" }}</td>
+                            <td class="nowrap">{{ booking.end_time|date:"Y-m-d H:i" }}</td>
+                            <td>
+                                <span class="status-pill {{ booking.status|status_class }}">
+                                    {{ booking.get_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="action-group">
+                                    <form method="post" action="{% url 'update_booking_status' booking.pk %}" class="inline-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="status" value="APPROVED">
+                                        <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+                                    </form>
+                                    <form method="post" action="{% url 'update_booking_status' booking.pk %}" class="inline-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="status" value="REJECTED">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Reject</button>
+                                    </form>
+                                    <form method="post" action="{% url 'cancel_booking' booking.pk %}" class="inline-form">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M8 7h8M8 12h8M8 17h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/></svg>
+            </div>
+            <strong>No bookings found</strong>
+            <p>There are no bookings for this status filter.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

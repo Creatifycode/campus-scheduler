@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - CampusScheduler{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="page-eyebrow">Account</p>
+        <h1>My Profile</h1>
+        <p>Review your account details, activity, and preferences in one place.</p>
+    </div>
+</div>
+
+<section class="profile-stats" aria-label="Activity summary">
+    {% for stat in summary_stats %}
+        <div class="mini-stat">
+            <div class="mini-stat-head">
+                <span class="mini-stat-label">{{ stat.label }}</span>
+                <span class="mini-stat-icon mini-stat-icon-{{ forloop.counter }}" aria-hidden="true">
+                    {% if forloop.counter == 1 %}
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 3v3M17 3v3M4 9h16M6 7h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    {% elif forloop.counter == 2 %}
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="m8.5 12 2.4 2.4 4.8-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    {% elif forloop.counter == 3 %}
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    {% else %}
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 10v4c0 1.7 2.7 3 6 3s6-1.3 6-3v-4" stroke="currentColor" stroke-width="1.8"/></svg>
+                    {% endif %}
+                </span>
+            </div>
+            <span class="mini-stat-value">{{ stat.value }}</span>
+            <span class="mini-stat-meta">{{ stat.meta }}</span>
+        </div>
+    {% endfor %}
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>Account Details</h2>
+            <p class="card-subtitle">The information associated with your account.</p>
+        </div>
+        {% if profile %}
+            <span class="role-badge role-{{ profile.role|lower }}">{{ profile.get_role_display }}</span>
+        {% else %}
+            <span class="role-badge role-student_lead">Student Lead</span>
+        {% endif %}
+    </div>
+
+    <div class="profile-grid">
+        <div class="profile-item">
+            <span class="label">Username</span>
+            <span class="value">{{ user.username }}</span>
+        </div>
+        <div class="profile-item profile-item-wide">
+            <span class="label">Email</span>
+            <span class="value value-email">{{ user.email|default:"Not provided" }}</span>
+        </div>
+        <div class="profile-item">
+            <span class="label">Role</span>
+            <span class="value">
+                {% if profile %}{{ profile.get_role_display }}{% else %}Student Lead{% endif %}
+            </span>
+        </div>
+        {% if is_admin %}
+            <div class="profile-item">
+                <span class="label">Role Scope</span>
+                <span class="value">{{ role_scope }}</span>
+            </div>
+        {% else %}
+            <div class="profile-item">
+                <span class="label">Club Name</span>
+                <span class="value">{{ profile.club_name|default:"Not provided" }}</span>
+            </div>
+        {% endif %}
+        <div class="profile-item">
+            <span class="label">Member Since</span>
+            <span class="value">{{ user.date_joined|date:"M d, Y" }}</span>
+        </div>
+        <div class="profile-item">
+            <span class="label">Last Login</span>
+            <span class="value">{{ user.last_login|date:"M d, Y, H:i"|default:"—" }}</span>
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>Edit Profile</h2>
+            <p class="card-subtitle">Update your name, email address, and club details.</p>
+        </div>
+        <span class="type-pill">Your details only</span>
+    </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}
+                <div class="alert alert-error" style="margin-bottom:1rem;">{{ error }}</div>
+            {% endfor %}
+        {% endif %}
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-field{% if field.errors %} field-error{% endif %}">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.errors %}
+                        <ul class="error-list">
+                            {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                        </ul>
+                    {% else %}
+                        <span class="form-help">{{ field.help_text|default:'' }}</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="action-group" style="margin-top: 0.35rem;">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <a href="{% url 'profile' %}" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>Account Actions</h2>
+            <p class="card-subtitle">Manage the security of your CampusScheduler account.</p>
+        </div>
+    </div>
+
+    <div class="action-row">
+        <div class="action-row-copy">
+            <span class="action-row-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="5" y="10.5" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 14v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <div>
+                <span class="action-row-title">Password</span>
+                <span class="action-row-hint">Choose a strong password and refresh it regularly to keep your account safe.</span>
+            </div>
+        </div>
+        <div class="action-row-actions">
+            <a href="{% url 'password_change' %}" class="btn btn-secondary">Change Password</a>
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>Preferences &amp; Quick Actions</h2>
+            <p class="card-subtitle">Personalize your workspace and jump back into your schedule.</p>
+        </div>
+    </div>
+
+    <div class="action-row">
+        <div class="action-row-copy">
+            <span class="action-row-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            </span>
+            <div>
+                <span class="action-row-title">Appearance</span>
+                <span class="action-row-hint">Switch between light and dark mode. Your choice is saved on this device.</span>
+            </div>
+        </div>
+        <div class="action-row-actions">
+            <button type="button" id="profile-theme-toggle" class="btn btn-secondary" aria-pressed="false" aria-label="Switch to dark mode" title="Toggle color theme">
+                <span class="theme-toggle-icon theme-icon-sun" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M4.22 4.22l1.55 1.55M18.23 18.23l1.55 1.55M2.5 12h2.2M19.3 12h2.2M4.22 19.78l1.55-1.55M18.23 5.77l1.55-1.55" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </span>
+                <span class="theme-toggle-icon theme-icon-moon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                </span>
+                <span id="profile-theme-label">Switch to Dark</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="action-row">
+        <div class="action-row-copy">
+            <span class="action-row-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4" width="17" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9h17M9 9v11" stroke="currentColor" stroke-width="1.8"/></svg>
+            </span>
+            <div>
+                <span class="action-row-title">Dashboard</span>
+                <span class="action-row-hint">Return to your bookings and campus overview.</span>
+            </div>
+        </div>
+        <div class="action-row-actions">
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <div class="action-row">
+        <div class="action-row-copy">
+            <span class="action-row-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 8l4 4-4 4M18 12H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <div>
+                <span class="action-row-title">Sign out</span>
+                <span class="action-row-hint">End your current session on this device.</span>
+            </div>
+        </div>
+        <div class="action-row-actions">
+            <form method="post" action="{% url 'logout' %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Logout</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    var button = document.getElementById('profile-theme-toggle');
+    if (!button) return;
+    var label = document.getElementById('profile-theme-label');
+    var navToggle = document.getElementById('theme-toggle');
+    var root = document.documentElement;
+    var key = 'cs-theme';
+
+    function isDark() {
+        return root.getAttribute('data-theme') === 'dark';
+    }
+
+    function sync() {
+        var dark = isDark();
+        if (label) {
+            label.textContent = dark ? 'Switch to Light' : 'Switch to Dark';
+        }
+        button.setAttribute('aria-pressed', String(dark));
+        button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+        button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+
+    function apply(next) {
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem(key, next); } catch (e) { /* ignore */ }
+        if (navToggle) {
+            var dark = next === 'dark';
+            navToggle.setAttribute('aria-pressed', String(dark));
+            navToggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+            navToggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        }
+        sync();
+    }
+
+    button.addEventListener('click', function () {
+        apply(isDark() ? 'light' : 'dark');
+    });
+
+    // Keep this button in sync when the navbar toggle or system preference changes.
+    if (window.MutationObserver) {
+        new MutationObserver(sync).observe(root, {
+            attributes: true,
+            attributeFilter: ['data-theme']
+        });
+    } else if (navToggle) {
+        navToggle.addEventListener('click', function () {
+            window.setTimeout(sync, 0);
+        });
+    }
+
+    sync();
+})();
+</script>
+{% endblock %}

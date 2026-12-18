@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}New Booking - CampusScheduler{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="page-eyebrow">New request</p>
+        <h1>Request a Booking</h1>
+        <p>Choose a resource and a time window. Requests are reviewed by admins before they are confirmed.</p>
+    </div>
+</div>
+
+<div class="booking-layout">
+    <div class="card booking-form-card">
+        <div class="card-header">
+            <div>
+                <h2>Booking details</h2>
+                <p class="card-subtitle">Fill in the details below. You'll see conflicts in real time.</p>
+            </div>
+        </div>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                {% for error in form.non_field_errors %}
+                    <div class="alert alert-error" style="margin-bottom:1rem;">{{ error }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="form-grid">
+                {% for field in form %}
+                    <div class="form-field{% if field.errors %} field-error{% endif %}">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.errors %}
+                            <ul class="error-list">
+                                {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                            </ul>
+                        {% elif field.help_text %}
+                            <span class="form-help">{{ field.help_text }}</span>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <p class="form-help" style="margin-top:0.25rem; margin-bottom:1.25rem;">
+                Bookings can be made up to 14 days in advance. Overlapping pending or approved requests are blocked.
+            </p>
+
+            <div class="action-group">
+                <button type="submit" class="btn btn-primary">Submit Booking</button>
+                <a href="{% url 'resources' %}" class="btn btn-secondary">Back to Resources</a>
+            </div>
+        </form>
+    </div>
+
+    <aside class="card slots-panel" id="slots-panel">
+        <div class="card-header">
+            <div>
+                <h2>Already Booked Slots</h2>
+                <p class="card-subtitle" id="slots-subtitle">Select a resource to see upcoming bookings.</p>
+            </div>
+            <span class="type-pill" aria-hidden="true">Live</span>
+        </div>
+
+        <div id="slot-warning" class="slot-warning" aria-live="polite"></div>
+
+        <div id="slots-list" class="slots-list">
+            <div class="slots-empty">
+                <div class="slots-empty-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M7 3v3M17 3v3M4 9h16M6 7h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                </div>
+                <strong>No resource selected</strong>
+                <span>Choose a resource to view its booked windows.</span>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<script>
+(function () {
+    const resourceSelect = document.getElementById('id_resource');
+    const startInput = document.getElementById('id_start_time');
+    const endInput = document.getElementById('id_end_time');
+    const slotsList = document.getElementById('slots-list');
+    const slotsSubtitle = document.getElementById('slots-subtitle');
+    const slotWarning = document.getElementById('slot-warning');
+    const apiTemplate = "{% url 'resource_bookings_api' 0 %}"; // e.g. /api/resources/0/bookings/
+
+    let currentBookings = [];
+    let activeRequest = 0;
+
+    function escapeHtml(value) {
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function statusClass(status) {
+        return status === 'APPROVED' ? 'status-approved' : 'status-pending';
+    }
+
+    function setMessage(title, body, iconKind) {
+        var icon = iconKind === 'loading'
+            ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.7" opacity=".35"/><path d="M12 4a8 8 0 0 1 8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
+            : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M7 3v3M17 3v3M4 9h16M6 7h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+        slotsList.innerHTML =
+            '<div class="slots-empty">' +
+                '<div class="slots-empty-icon" aria-hidden="true">' + icon + '</div>' +
+                '<strong>' + escapeHtml(title) + '</strong>' +
+                '<span>' + escapeHtml(body) + '</span>' +
+            '</div>';
+    }
+
+    function renderSlots() {
+        if (!resourceSelect || !resourceSelect.value) {
+            slotsSubtitle.textContent = 'Select a resource to see upcoming bookings.';
+            setMessage('No resource selected', 'Choose a resource to view its booked windows.');
+            slotWarning.innerHTML = '';
+            slotWarning.className = 'slot-warning';
+            return;
+        }
+
+        slotsSubtitle.textContent = 'Upcoming pending and approved bookings for this resource.';
+
+        if (!currentBookings.length) {
+            slotsList.innerHTML =
+                '<div class="slots-empty">' +
+                    '<div class="slots-empty-icon" aria-hidden="true" style="background:rgba(34,197,94,0.1);color:#16a34a;border-color:rgba(34,197,94,0.2);">' +
+                        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.7"/><path d="m8.5 12 2.4 2.4 4.8-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+                    '</div>' +
+                    '<strong><span class="live-dot" aria-hidden="true" style="margin-right:0.4rem;"></span>No upcoming bookings</strong>' +
+                    '<span>This resource is open for the selected window.</span>' +
+                '</div>';
+            updateOverlapWarning();
+            return;
+        }
+
+        const items = currentBookings.map(function (booking) {
+            return (
+                '<div class="slot-row">' +
+                    '<div class="slot-row-main">' +
+                        '<span class="slot-time">' + escapeHtml(booking.window) + '</span>' +
+                        '<span class="slot-title">' + escapeHtml(booking.title) + '</span>' +
+                    '</div>' +
+                    '<div class="slot-row-badges">' +
+                        '<span class="status-pill status-rejected"><span class="live-dot live-dot-busy" aria-hidden="true"></span>Already Booked</span>' +
+                        '<span class="status-pill ' + statusClass(booking.status) + '">' + escapeHtml(booking.status_display) + '</span>' +
+                    '</div>' +
+                '</div>'
+            );
+        }).join('');
+
+        slotsList.innerHTML = items;
+        updateOverlapWarning();
+    }
+
+    function parseLocalDateTime(value) {
+        // datetime-local values are interpreted in the user's local browser time.
+        if (!value) return null;
+        const dt = new Date(value);
+        return isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function formatLocal(dt) {
+        return dt.toLocaleString(undefined, {
+            day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+        });
+    }
+
+    function updateOverlapWarning() {
+        slotWarning.innerHTML = '';
+        slotWarning.className = 'slot-warning';
+
+        const start = parseLocalDateTime(startInput ? startInput.value : '');
+        const end = parseLocalDateTime(endInput ? endInput.value : '');
+        if (!start || !end || !currentBookings.length) return;
+
+        if (end <= start) {
+            slotWarning.className = 'slot-warning slot-warning-amber';
+            slotWarning.innerHTML = '<strong>Check your times:</strong> End time must be after start time.';
+            return;
+        }
+
+        const overlaps = currentBookings.filter(function (booking) {
+            const bStart = new Date(booking.start_iso);
+            const bEnd = new Date(booking.end_iso);
+            return start < bEnd && end > bStart;
+        });
+
+        if (!overlaps.length) return;
+
+        const details = overlaps.slice(0, 2).map(function (booking) {
+            return escapeHtml(booking.window) + ' (' + escapeHtml(booking.status_display) + ')';
+        }).join('; ');
+        const more = overlaps.length > 2 ? ' and ' + (overlaps.length - 2) + ' more' : '';
+
+        slotWarning.className = 'slot-warning slot-warning-red';
+        slotWarning.innerHTML =
+            '<strong>Time conflict:</strong> Your selected time overlaps an existing booking: ' +
+            details + more + '. Please choose a different slot.';
+    }
+
+    async function loadBookings() {
+        if (!resourceSelect) return;
+        const resourceId = resourceSelect.value;
+        currentBookings = [];
+
+        if (!resourceId) {
+            renderSlots();
+            return;
+        }
+
+        const requestId = ++activeRequest;
+        slotsSubtitle.textContent = 'Loading booked slots...';
+        setMessage('Loading...', 'Fetching booked windows for this resource.', 'loading');
+        slotWarning.innerHTML = '';
+        slotWarning.className = 'slot-warning';
+
+        try {
+            const url = apiTemplate.replace('/0/', '/' + encodeURIComponent(resourceId) + '/');
+            const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!response.ok) throw new Error('Request failed');
+            const data = await response.json();
+            if (requestId !== activeRequest) return;
+            currentBookings = Array.isArray(data.bookings) ? data.bookings : [];
+            renderSlots();
+        } catch (err) {
+            if (requestId !== activeRequest) return;
+            slotsSubtitle.textContent = 'Could not load booked slots.';
+            setMessage('Unable to load slots', 'Please try again or submit the form to check availability.');
+        }
+    }
+
+    if (resourceSelect) {
+        resourceSelect.addEventListener('change', loadBookings);
+        // Load on page load (handles ?resource=<id> pre-selection and form re-renders).
+        loadBookings();
+    }
+    if (startInput) startInput.addEventListener('input', updateOverlapWarning);
+    if (endInput) endInput.addEventListener('input', updateOverlapWarning);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Register - CampusScheduler{% endblock %}
+
+{% block content %}
+<div class="auth-layout">
+    <div class="auth-panel">
+        <p class="auth-panel-kicker">Get started</p>
+        <h1>Plan campus events without the back-and-forth.</h1>
+        <p class="auth-panel-lead">Create an account to request rooms and equipment, track approvals, and keep your schedule organized.</p>
+        <div class="auth-features">
+            <div class="auth-feature">
+                <span class="auth-feature-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/></svg>
+                </span>
+                <div>
+                    <strong>Fast requests</strong>
+                    <span>Submit a booking in minutes with clear time windows.</span>
+                </div>
+            </div>
+            <div class="auth-feature">
+                <span class="auth-feature-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8 7h8M8 12h8M8 17h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/></svg>
+                </span>
+                <div>
+                    <strong>Track every status</strong>
+                    <span>Know what's pending, approved, or needs changes.</span>
+                </div>
+            </div>
+            <div class="auth-feature">
+                <span class="auth-feature-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M16 18a4 4 0 0 0-8 0M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/></svg>
+                </span>
+                <div>
+                    <strong>Built for student leads</strong>
+                    <span>A simple workspace for coordinating campus activities.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-card-wrap">
+        <div class="card auth-card">
+            <div class="auth-card-header">
+                <p class="page-eyebrow">Create account</p>
+                <h1>Register</h1>
+                <p class="card-subtitle">Register as a student lead to request campus resources.</p>
+            </div>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    {% for error in form.non_field_errors %}
+                        <div class="alert alert-error" style="margin-bottom:1rem;">{{ error }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                {% for field in form %}
+                    <div class="form-field{% if field.errors %} field-error{% endif %}">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.errors %}
+                            <ul class="error-list">
+                                {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                            </ul>
+                        {% else %}
+                            <span class="form-help">{{ field.help_text|default:'' }}</span>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="btn btn-primary btn-block">Create account</button>
+            </form>
+
+            <p class="auth-footer">
+                Already registered? <a href="{% url 'login' %}">Sign in here</a>.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
