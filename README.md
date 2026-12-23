@@ -1,5 +1,7 @@
 # CampusScheduler
 
+![Django CI](https://github.com/Creatifycode/campus-scheduler/actions/workflows/ci.yml/badge.svg)
+
 A Django-based campus resource booking system for college clubs: role-based booking approvals, live availability checks, and conflict-free booking creation.
 
 ## Screenshots
