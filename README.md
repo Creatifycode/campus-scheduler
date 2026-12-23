@@ -161,7 +161,20 @@ Open the app at `http://127.0.0.1:8000/`.
 
 ## Running Tests
 
-There is no automated test suite or CI workflow in the repository yet. Automated tests are planned; until then, verify changes manually using the seeded demo accounts and the routes above (or run `py manage.py check` for Django's built-in system checks).
+Run the automated suite (`scheduler/tests.py`, 5 tests):
+
+```powershell
+py manage.py test
+```
+
+Run this with the virtual environment activated; if `py` resolves to a system Python without Django, use `.\venv\Scripts\python.exe manage.py test` instead.
+
+The suite covers:
+- Overlapping bookings rejected by `Booking.full_clean()` against existing `PENDING` and `APPROVED` bookings on the same resource.
+- Start times more than 14 days ahead rejected.
+- Role-based access to `/manage/bookings/` (`STUDENT_LEAD` → HTTP 403, `FACULTY_ADMIN` → HTTP 200).
+- Student owners cannot cancel another user's booking (redirect with an error message; status stays `PENDING`).
+- `GET /api/resources/<int:resource_id>/bookings/` returns only `PENDING` and `APPROVED` bookings, excluding `REJECTED` and `CANCELLED`.
 
 ## Scaling & Production Considerations
 
