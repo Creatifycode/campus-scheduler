@@ -74,6 +74,7 @@ flowchart TD
 │   ├── forms.py
 │   ├── models.py                    # UserProfile, Resource, Booking
 │   ├── signals.py                   # creates Student Lead profile on User creation
+│   ├── tests.py                     # core validation, auth, and API tests
 │   ├── urls.py
 │   ├── views.py
 │   ├── management/
@@ -106,6 +107,7 @@ flowchart TD
 │   └── Screenshot 2026-12-18 235255.png
 ├── manage.py
 ├── requirements.txt
+├── .github/workflows/ci.yml         # GitHub Actions CI (check + test)
 ├── .gitignore
 └── README.md
 ```
@@ -177,6 +179,8 @@ The suite covers:
 - Role-based access to `/manage/bookings/` (`STUDENT_LEAD` → HTTP 403, `FACULTY_ADMIN` → HTTP 200).
 - Student owners cannot cancel another user's booking (redirect with an error message; status stays `PENDING`).
 - `GET /api/resources/<int:resource_id>/bookings/` returns only `PENDING` and `APPROVED` bookings, excluding `REJECTED` and `CANCELLED`.
+
+Tests also run automatically on every push and pull request to `main` via GitHub Actions (`.github/workflows/ci.yml`).
 
 ## Scaling & Production Considerations
 
